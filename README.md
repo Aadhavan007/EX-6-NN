@@ -19,79 +19,85 @@ Step 11:Plot the error convergence during training using plt.plot() and plt.show
 <H3>Program: </H3>
 
 ```
+
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
 from sklearn.neural_network import MLPClassifier
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import accuracy_score,confusion_matrix,classification_report
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, ConfusionMatrixDisplay
+from sklearn.compose import ColumnTransformer
+from sklearn.metrics import accuracy_score
 
 
-data=pd.read_csv("heart.csv")
-
-print("First 5 Rows:")
-print(data.head())
-
-print("\nMissing Values:")
-print(data.isnull().values.any())
+data = pd.read_csv("ChronicDisease.csv", low_memory=False)
 
 
-data = data.drop_duplicates()
+X = data[['YearStart', 'YearEnd', 'LocationAbbr',
+          'DataSource', 'DataValueType',
+          'StratificationCategory1', 'Stratification1',
+          'Question']]
 
-X = data.drop('target', axis=1)
-y = data['target']
+y = data['Topic'].values
 
 
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
+    X, y, test_size=0.2, random_state=42, stratify=y
 )
 
 
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
+num = ['YearStart', 'YearEnd']
+cat = ['LocationAbbr', 'DataSource', 'DataValueType',
+       'StratificationCategory1', 'Stratification1', 'Question']
+
+pre = ColumnTransformer([
+    ('scale', StandardScaler(), num),
+    ('encode', OneHotEncoder(handle_unknown='ignore'), cat)
+])
+
+X_train = pre.fit_transform(X_train)
+X_test = pre.transform(X_test)
 
 
-model = MLPClassifier(
-    hidden_layer_sizes=(500, 500),
-    max_iter=1500,
-    random_state=48,
-    alpha=0.001
-)
+mlp = MLPClassifier(hidden_layer_sizes=(100, 50),
+                    max_iter=30, random_state=42)
+mlp.fit(X_train, y_train)
 
+y_pred = mlp.predict(X_test)
+acc = accuracy_score(y_test, y_pred)
 
-model.fit(X_train_scaled, y_train)
+print("Accuracy:", acc * 100, "%")
 
-
-y_pred = model.predict(X_test_scaled)
-
-
-accuracy = accuracy_score(y_test, y_pred)
-cmatrix = confusion_matrix(y_test, y_pred)
-crep = classification_report(y_test, y_pred)
-
-print("Accuracy:")
-print(accuracy)
-print("\nConfusion Matrix:")
-print(cmatrix)
 
 print("\nClassification Report:")
-print(crep)
+print(classification_report(y_test, y_pred))
 
 
-plt.plot(model.loss_curve_)
-plt.title("Model Loss Convergence")
-plt.xlabel("No of Iteration")
-plt.ylabel("Training Loss")
+cm = confusion_matrix(y_test, y_pred)
+
+print("\nConfusion Matrix:")
+print(cm)
+
+
+plt.plot(mlp.loss_curve_)
+plt.xlabel("Iterations")
+plt.ylabel("Loss")
+plt.title("MLP Error Convergence")
 plt.show()
+
+
 ```
 
 <H3>Output:</H3>
 
-<img width="1283" height="726" alt="image" src="https://github.com/user-attachments/assets/d6bb5148-29eb-46d6-8498-485b7debe18d" />
-<img width="1277" height="560" alt="image" src="https://github.com/user-attachments/assets/882b011c-61bd-45f3-be13-447fec0fffc5" />
+<img width="1297" height="587" alt="image" src="https://github.com/user-attachments/assets/4dcab5f8-b54f-4363-9b90-414c2d047f6a" />
+<img width="1287" height="766" alt="image" src="https://github.com/user-attachments/assets/521b4f6e-4d94-4bfe-9a3e-fa0ab67cf55d" />
+<img width="1300" height="572" alt="image" src="https://github.com/user-attachments/assets/7d81e61e-06e2-46f1-9cbc-8acda8b8606e" />
+
+
 
 
 <H3>Results:</H3>
